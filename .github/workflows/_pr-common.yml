@@ -1,9 +1,10 @@
-# This action needs works for "pull_request" and "pull_request_target" triggers
-
 name: _pr-common
 
 on:
   workflow_call:
+
+permissions:
+  pull-requests: read
 
 jobs:
   validate-title:
@@ -11,32 +12,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: amannn/action-semantic-pull-request@0723387faaf9b38adef4775cd42cfd5155ed6017 # v5.5.3
-        id: lint_pr_title
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      # Leave a comment if linter reports an error
-      - uses: marocchino/sticky-pull-request-comment@5770ad5eb8f42dd2c4f34da00c94c5381e49af88 # v3.0.5
-        if: always() && (steps.lint_pr_title.outputs.error_message != null)
-        with:
-          header: pr-title-lint-error
-          message: |
-            Hey there and thank you for opening this pull request! 👋🏼
-            
-            We require pull request titles to follow the [Conventional Commits specification](https://www.conventionalcommits.org/en/v1.0.0/) and it looks like your proposed title needs to be adjusted.
-
-            Details:
-            
-            ```
-            ${{ steps.lint_pr_title.outputs.error_message }}
-            ```
-      
-      # Hide error message if the PR title has been fixed
-      - if: ${{ steps.lint_pr_title.outputs.error_message == null }}
-        uses: marocchino/sticky-pull-request-comment@5770ad5eb8f42dd2c4f34da00c94c5381e49af88 # v3.0.5
-        with:
-          header: pr-title-lint-error
-          delete: true
 
   validate-commits:
     name: Validate commits
@@ -45,28 +22,3 @@ jobs:
       - uses: Morishiri/block-merge-commits-action@a4554c78def8d874966a8d1e20e2971121443755 # v1.0.1
         with:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
-
-  size-labeler:
-    runs-on: ubuntu-latest
-    name: Label size
-    steps:
-      - uses: codelytv/pr-size-labeler@2b4112ffb7eeda7360658d14093de179a49688be # v1.7.0
-        with:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          xs_label: 'size/XS'
-          xs_max_size: '10'
-          s_label: 'size/S'
-          s_max_size: '100'
-          m_label: 'size/M'
-          m_max_size: '500'
-          l_label: 'size/L'
-          l_max_size: '1000'
-          xl_label: 'size/XL'
-          fail_if_xl: 'false'
-          message_if_xl: >
-            This PR exceeds the recommended size of 1000 lines.
-            Please make sure you are NOT addressing multiple issues with one PR.
-            Note that this PR might be rejected due to its size.
-          github_api_url: 'api.github.com'
-          files_to_ignore: |
-            "*.md"
